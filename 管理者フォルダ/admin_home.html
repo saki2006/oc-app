@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九州中央リハビリテーション学院 ポータル管理</title>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 40px 20px 60px;
+      background-color: #f4f7fb;
+      color: #0f2942;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    }
+
+    .portal-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    /* 中央タイトルエリア */
+    .portal-header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .portal-badge {
+      display: inline-block;
+      background-color: #0077c8;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .portal-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: #0f2942;
+      margin: 0;
+      letter-spacing: 0.02em;
+    }
+
+    /* 2列 × 3行のグリッド配置 */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+
+    @media (max-width: 680px) {
+      .menu-grid {
+        grid-template-columns: 1fr;
+      }
+      .portal-title {
+        font-size: 21px;
+      }
+    }
+
+    /* カードデザイン */
+    .menu-card {
+      display: block;
+      text-decoration: none;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 26px 26px 24px;
+      box-shadow: 0 6px 20px rgba(15, 41, 66, 0.06);
+      border-top: 5px solid #0077c8;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .menu-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(15, 41, 66, 0.11);
+    }
+
+    .menu-card h2 {
+      font-size: 19px;
+      font-weight: 900;
+      color: #0f2942;
+      margin: 0 0 10px;
+    }
+
+    .menu-card p {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #475569;
+      margin: 0;
+    }
+
+    /* 各カードの上部カラーライン */
+    .card-blue   { border-top-color: #0077c8; }
+    .card-teal   { border-top-color: #00a88f; }
+    .card-red    { border-top-color: #e11d48; }
+    .card-orange { border-top-color: #d97706; }
+    .card-purple { border-top-color: #7c3aed; }
+    .card-navy   { border-top-color: #0f2942; }
+  </style>
+</head>
+<body>
+
+  <div class="portal-wrapper">
+    <!-- 中央配置のタイトル -->
+    <div class="portal-header">
+      <div class="portal-badge">ADMIN SYSTEM</div>
+      <h1 class="portal-title">九州中央リハビリテーション学院 ポータル管理</h1>
+    </div>
+
+    <!-- 2列 × 3行のメニューカード -->
+    <div class="menu-grid">
+      <!-- 1行目 -->
+      <a href="admin_event.html" class="menu-card card-blue">
+        <h2>1. イベント管理</h2>
+        <p>オープンキャンパス日程や体験授業の追加・編集・削除・NEWマーク設定</p>
+      </a>
+
+      <a href="admin_visit.html" class="menu-card card-teal">
+        <h2>2. 来校管理（来校履歴）</h2>
+        <p>学科・学年・高校名・来校日での参加者絞り込み表示</p>
+      </a>
+
+      <!-- 2行目 -->
+      <a href="admin_items.html" class="menu-card card-red">
+        <h2>3. 商品管理（追加・編集）</h2>
+        <p>交換景品の登録・必要ポイント・商品画像URL管理</p>
+      </a>
+
+      <a href="admin_exchange.html" class="menu-card card-orange">
+        <h2>4. 交換履歴・人気ランキング</h2>
+        <p>景品交換履歴の抽出（学校名・商品名・交換日）と交換数ランキング</p>
+      </a>
+
+      <!-- 3行目 -->
+      <a href="admin_quiz.html" class="menu-card card-purple">
+        <h2>5. 学科クイズ管理</h2>
+        <p>各学科の4択問題の作成・一覧表示・編集・削除（ユーザー画面へ即時反映）</p>
+      </a>
+
+      <a href="admin_qr.html" class="menu-card card-navy">
+        <h2>6. QRコード生成</h2>
+        <p>5学科受付用・商品交換用の固定QRコード生成と印刷用表示</p>
+      </a>
+    </div>
+  </div>
+
+</body>
+</html>

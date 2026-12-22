@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ポイント商品交換 - 九州中央リハビリテーション学院</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
+  <style>
+    body {
+      display: block !important;
+      margin: 0;
+      background-color: #f2f7fb;
+      color: #1e293b;
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+    }
+    .exchange-container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+    .current-points-card {
+      background: linear-gradient(135deg, #0066b2 0%, #0088cc 60%, #00a699 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 8px 20px rgba(0, 102, 178, 0.18);
+      margin-bottom: 20px;
+    }
+    .current-points-label {
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+    .current-points-value {
+      font-size: 26px;
+      font-weight: 900;
+    }
+    
+    .item-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 12px rgba(15, 41, 66, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .item-img {
+      width: 72px;
+      height: 72px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .item-info h3 {
+      margin: 0 0 6px 0;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f2942;
+      word-break: break-word;
+    }
+    .item-points {
+      margin: 0;
+      font-size: 14px;
+      color: #0077c8;
+      font-weight: 800;
+    }
+    .exchange-btn {
+      background-color: #0077c8;
+      color: #ffffff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s;
+      flex-shrink: 0;
+    }
+    .exchange-btn:hover:not(:disabled) {
+      background-color: #005fa3;
+    }
+    .exchange-btn:disabled {
+      background-color: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .empty-box {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 32px 16px;
+      text-align: center;
+      color: #64748b;
+      font-size: 14px;
+    }
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 28px;
+      color: #475569;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .current-points-label {
+      font-size: 15px;
+      font-weight: 800;
+      opacity: 0.95;
+    }
+    .current-points-value {
+      font-size: 10px; /* pt のサイズ */
+      font-weight: 800;
+      line-height: 1;
+    }
+    #userPointsDisplay {
+      font-size: 30px; /* 数字（190）を大きく！ */
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="school-header">
+    <div class="header-inner">
+      <div class="school-brand">
+        <span class="school-sub">KYUSHU CHUO REHABILITATION COLLEGE</span>
+        <h1 class="school-name">ポイント商品交換</h1>
+      </div>
+      <span class="oc-badge">EXCHANGE</span>
+    </div>
+  </header>
+
+  <div class="exchange-container">
+    <!-- 所持ポイント表示エリア（左側にラベル＋日付、右側にポイント数） -->
+    <section class="current-points-card">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <span class="current-points-label">現在の所持ポイント</span>
+        <span id="currentDate" style="font-size: 12px; font-weight: 500; opacity: 0.9;"></span>
+      </div>
+      <div class="current-points-value">
+        <span id="userPointsDisplay">0</span> <span>pt</span>
+      </div>
+    </section>
+
+    <!-- 商品一覧コンテナ -->
+    <main id="itemsListContainer">
+      <div class="empty-box">商品を読み込み中...</div>
+    </main>
+
+    <a href="home.html" class="back-link">‹ ホーム画面に戻る</a>
+  </div>
+
+  <script type="module">
+    import { auth, db } from './firebase-config.js';
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { doc, getDoc, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const pointsDisplay = document.getElementById('userPointsDisplay');
+      const itemsListContainer = document.getElementById('itemsListContainer');
+
+      // 今日の日付を表示
+      const currentDateEl = document.getElementById('currentDate');
+      if (currentDateEl) {
+        const now = new Date();
+        const formattedDate = now.toLocaleDateString('ja-JP', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+        currentDateEl.textContent = `${formattedDate} 現在`;
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          alert("ログインが必要です");
+          window.location.href = 'login.html';
+          return;
+        }
+
+        try {
+          // 1. 所持ポイント取得
+          const userSnap = await getDoc(doc(db, "users", user.uid));
+          const currentPoints = userSnap.exists() ? (userSnap.data().points || 0) : 0;
+          pointsDisplay.textContent = currentPoints;
+
+          // 2. 管理画面で登録された商品一覧を取得
+          const q = query(collection(db, "items"), orderBy("points", "asc"));
+          const itemsSnap = await getDocs(q);
+
+          if (itemsSnap.empty) {
+            itemsListContainer.innerHTML = '<div class="empty-box">現在交換できる商品が登録されていません</div>';
+            return;
+          }
+
+          itemsListContainer.innerHTML = "";
+
+          itemsSnap.forEach((docSnap) => {
+            const item = docSnap.data();
+            const requiredPoints = Number(item.points) || 0;
+            const canExchange = currentPoints >= requiredPoints;
+
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            card.innerHTML = `
+              <img src="${item.imageUrl || ''}" alt="${item.name}" class="item-img" onerror="this.style.display='none'">
+              <div class="item-info">
+                <h3>${item.name}</h3>
+                <p class="item-points">必要: ${requiredPoints} pt</p>
+              </div>
+              <button class="exchange-btn" ${canExchange ? '' : 'disabled'}>
+                ${canExchange ? '交換する' : 'ポイント不足'}
+              </button>
+            `;
+
+            if (canExchange) {
+              card.querySelector('.exchange-btn').addEventListener('click', () => {
+                localStorage.setItem('exchange_item', JSON.stringify({
+                  name: item.name,
+                  points: requiredPoints
+                }));
+                window.location.href = 'qr-scanner.html';
+              });
+            }
+
+            itemsListContainer.appendChild(card);
+          });
+
+        } catch (error) {
+          console.error("商品取得エラー:", error);
+          pointsDisplay.textContent = "エラー";
+          itemsListContainer.innerHTML = '<div class="empty-box">商品情報の読み込みに失敗しました</div>';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

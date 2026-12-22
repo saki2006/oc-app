@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRコード生成 - 管理者画面</title>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .select-bar {
+      margin-bottom: 24px;
+    }
+    .qr-display-area {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border: 3px solid #0077c8;
+      border-radius: 20px;
+      padding: 36px 24px;
+      max-width: 420px;
+      margin: 10px auto 0;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(15, 41, 66, 0.08);
+    }
+    .qr-display-area.exchange-mode {
+      border-color: #e11d48;
+      background: #fff1f2;
+    }
+    .qr-box {
+      padding: 12px;
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid #e2e8f0;
+      margin-bottom: 18px;
+    }
+    .qr-image {
+      width: 240px;
+      height: auto;
+      display: block;
+    }
+    .qr-dept-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f2942;
+      margin: 0 0 6px;
+    }
+    .qr-dept-sub {
+      font-size: 14px;
+      font-weight: 700;
+      color: #475569;
+      margin: 0 0 18px;
+    }
+    @media print {
+      .admin-header, .back-bar, .no-print, .admin-card > h2, .admin-card > p {
+        display: none !important;
+      }
+      .admin-card {
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+      .qr-display-area {
+        border-width: 4px;
+        box-shadow: none;
+        margin-top: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <h1>受付・交換用 QRコード生成</h1>
+      <a href="admin_home.html" style="color:#fff; font-size:13px; text-decoration:none;">管理者ホームへ</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="back-bar">
+      <a href="admin_home.html" class="back-btn">‹ 管理者ホームに戻る</a>
+    </div>
+
+    <div class="admin-card">
+      <h2>QRコード表示・印刷</h2>
+      <p style="font-size:13px; color:#475569; margin-bottom:16px;">
+        QRコードを表示したい学科（または商品交換用）をプルダウンから選択してください。
+      </p>
+
+      <!-- プルダウン選択エリア -->
+      <div class="select-bar no-print">
+        <select id="qrTargetSelect" class="form-control" style="max-width:320px;">
+          <option value="">-- 対象を選択してください --</option>
+          <option value="OC_DEPT_Ns">看護学科（来校受付 +50pt）</option>
+          <option value="OC_DEPT_PT">理学療法学科（来校受付 +50pt）</option>
+          <option value="OC_DEPT_OT">作業療法学科（来校受付 +50pt）</option>
+          <option value="OC_DEPT_CW">介護福祉学科（来校受付 +50pt）</option>
+          <option value="OC_DEPT_IS">情報システム学科（来校受付 +50pt）</option>
+          <option value="OC_EXCHANGE">商品交換用QRコード</option>
+        </select>
+      </div>
+
+      <!-- QRコード画像表示カード -->
+      <div id="qrDisplayArea" class="qr-display-area">
+        <div class="qr-box">
+          <img id="qrImage" class="qr-image" src="" alt="QRコード">
+        </div>
+        <p id="qrDeptTitle" class="qr-dept-title"></p>
+        <p id="qrDeptSub" class="qr-dept-sub"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QR_MASTER = {
+      OC_DEPT_Ns: {
+        img: "OC_DEPT_Ns.png",
+        label: "看護学科",
+        sub: "受付用QRコード（+50pt）",
+        isExchange: false
+      },
+      OC_DEPT_PT: {
+        img: "OC_DEPT_PT.png",
+        label: "理学療法学科",
+        sub: "受付用QRコード（+50pt）",
+        isExchange: false
+      },
+      OC_DEPT_OT: {
+        img: "OC_DEPT_OT.png",
+        label: "作業療法学科",
+        sub: "受付用QRコード（+50pt）",
+        isExchange: false
+      },
+      OC_DEPT_CW: {
+        img: "OC_DEPT_CW.png",
+        label: "介護福祉学科",
+        sub: "受付用QRコード（+50pt）",
+        isExchange: false
+      },
+      OC_DEPT_IS: {
+        img: "OC_DEPT_IS.png",
+        label: "情報システム学科",
+        sub: "受付用QRコード（+50pt）",
+        isExchange: false
+      },
+      OC_EXCHANGE: {
+        img: "OC_EXCHANGE.png",
+        label: "商品交換用QRコード",
+        sub: "景品交換ブース専用",
+        isExchange: true
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const qrTargetSelect = document.getElementById('qrTargetSelect');
+      const qrDisplayArea = document.getElementById('qrDisplayArea');
+      const qrImage = document.getElementById('qrImage');
+      const qrDeptTitle = document.getElementById('qrDeptTitle');
+      const qrDeptSub = document.getElementById('qrDeptSub');
+
+      qrTargetSelect.addEventListener('change', () => {
+        const code = qrTargetSelect.value;
+        if (!code || !QR_MASTER[code]) {
+          qrDisplayArea.style.display = 'none';
+          return;
+        }
+
+        const info = QR_MASTER[code];
+
+        qrImage.src = info.img;
+        qrImage.alt = info.label;
+        qrDeptTitle.textContent = info.label;
+        qrDeptSub.textContent = info.sub;
+
+        qrDisplayArea.classList.toggle('exchange-mode', info.isExchange);
+        qrDisplayArea.style.display = 'flex';
+      });
+    });
+  </script>
+</body>
+</html>

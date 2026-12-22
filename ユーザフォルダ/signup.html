@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新規アカウント登録 - 九州中央リハビリテーション学院アプリ</title>
+  <!-- 共通スタイル(style.css)と新規登録専用スタイル(register.css)を読み込む -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <header class="auth-header">
+      <h1>九州中央リハビリテーション学院アプリ</h1>
+      <p class="auth-subtitle">新規アカウント登録</p>
+    </header>
+
+    <main class="auth-card">
+      <form id="signupForm">
+
+        <!-- メールアドレス -->
+        <div class="form-group">
+          <label for="email" class="form-label">メールアドレス</label>
+          <input type="email" id="email" class="form-input" placeholder="example@email.com" required>
+        </div>
+
+        <!-- パスワード -->
+        <div class="form-group">
+          <label for="password" class="form-label">パスワード</label>
+          <div class="password-wrapper">
+            <input type="password" id="password" class="form-input" placeholder="8文字以上" required>
+            <button type="button" class="password-toggle-btn" aria-label="パスワードの表示切替">
+              <svg class="eye-icon eye-open" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <svg class="eye-icon eye-closed hidden" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 新規登録実行ボタン -->
+        <button type="submit" class="submit-btn">アカウント作成</button>
+      </form>
+    </main>
+
+    <!-- ログイン画面への戻りリンク -->
+    <footer class="sub-links">
+      <a href="login.html" class="sub-link primary-sub">すでにアカウントをお持ちの方（ログイン）</a>
+    </footer>
+  </div>
+
+  <script type="module" src="auth.js"></script>
+</body>
+</html>

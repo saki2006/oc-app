@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>イベント管理 - 管理者画面</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <h1>イベント管理</h1>
+      <a href="admin_home.html" style="color:#fff; font-size:13px; text-decoration:none;">管理者ホームへ</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="back-bar">
+      <a href="admin_home.html" class="back-btn">‹ 管理者ホームに戻る</a>
+    </div>
+
+    <!-- 追加・編集フォーム -->
+    <div class="admin-card">
+      <h2 id="formTitle">新規イベントの追加</h2>
+      <form id="eventForm">
+        <input type="hidden" id="editEventId">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="eventDate">開催年月日（必須）</label>
+            <input type="date" id="eventDate" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="eventTitle">イベント名（必須）</label>
+            <input type="text" id="eventTitle" class="form-control" placeholder="例：春のオープンキャンパス＆体験授業" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="eventIsNew">
+            <span>「NEW」マークを表示する</span>
+          </label>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button type="submit" class="btn btn-primary" id="submitBtn">イベントを追加</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;">キャンセル</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 一覧テーブル -->
+    <div class="admin-card">
+      <h2>登録済みイベント一覧</h2>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>年月日</th>
+              <th>イベント名</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="eventTableBody">
+            <tr><td colspan="3">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from '../ユーザフォルダ/firebase-config.js';
+    import { collection, addDoc, getDocs, doc, setDoc, updateDoc, deleteDoc, orderBy, query } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const eventForm = document.getElementById('eventForm');
+    const editEventId = document.getElementById('editEventId');
+    const eventDate = document.getElementById('eventDate');
+    const eventTitle = document.getElementById('eventTitle');
+    const eventIsNew = document.getElementById('eventIsNew');
+    const formTitle = document.getElementById('formTitle');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const eventTableBody = document.getElementById('eventTableBody');
+
+    // イベント情報の最終更新日時をFirestoreに記録する関数
+    async function recordEventLastUpdated() {
+      await setDoc(doc(db, "settings", "eventMeta"), {
+        lastUpdated: new Date()
+      }, { merge: true });
+    }
+
+    // ログインチェックなしで即読み込み
+    loadEvents();
+    
+    async function loadEvents() {
+      const q = query(collection(db, "events"), orderBy("date", "desc"));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        eventTableBody.innerHTML = '<tr><td colspan="3">登録されたイベントはありません</td></tr>';
+        return;
+      }
+
+      eventTableBody.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${d.date}</td>
+          <td>
+            <strong>${d.title}</strong>
+            ${d.isNew ? '<span class="new-tag">NEW</span>' : ''}
+          </td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-warning btn-sm edit-btn">編集</button>
+            <button class="btn btn-danger btn-sm delete-btn">削除</button>
+          </td>
+        `;
+
+        tr.querySelector('.edit-btn').addEventListener('click', () => {
+          editEventId.value = docSnap.id;
+          eventDate.value = d.date;
+          eventTitle.value = d.title;
+          eventIsNew.checked = !!d.isNew;
+          formTitle.textContent = "イベントの編集";
+          submitBtn.textContent = "更新を保存";
+          cancelEditBtn.style.display = "inline-block";
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        tr.querySelector('.delete-btn').addEventListener('click', async () => {
+          if (!confirm(`「${d.title}」を削除しますか？`)) return;
+          await deleteDoc(doc(db, "events", docSnap.id));
+          await recordEventLastUpdated();
+          loadEvents();
+        });
+
+        eventTableBody.appendChild(tr);
+      });
+    }
+
+    cancelEditBtn.addEventListener('click', resetForm);
+
+    function resetForm() {
+      editEventId.value = "";
+      eventForm.reset();
+      formTitle.textContent = "新規イベントの追加";
+      submitBtn.textContent = "イベントを追加";
+      cancelEditBtn.style.display = "none";
+    }
+
+    eventForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const now = new Date();
+      const payload = {
+        date: eventDate.value,
+        title: eventTitle.value.trim(),
+        isNew: eventIsNew.checked,
+        updatedAt: now
+      };
+
+      if (editEventId.value) {
+        await updateDoc(doc(db, "events", editEventId.value), payload);
+        await recordEventLastUpdated();
+        alert("イベントを更新しました");
+      } else {
+        await addDoc(collection(db, "events"), payload);
+        await recordEventLastUpdated();
+        alert("イベントを追加しました");
+      }
+      resetForm();
+      loadEvents();
+    });
+  </script>
+</body>
+</html>

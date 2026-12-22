@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学科クイズ管理 - 管理者画面</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <h1>学科クイズ管理</h1>
+      <a href="admin_home.html" style="color:#fff; font-size:13px; text-decoration:none;">管理者ホームへ</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="back-bar">
+      <a href="admin_home.html" class="back-btn">‹ 管理者ホームに戻る</a>
+    </div>
+
+    <!-- 問題追加・編集フォーム -->
+    <div class="admin-card">
+      <h2 id="formTitle">クイズ問題の作成</h2>
+      <form id="quizForm">
+        <input type="hidden" id="editQuizId">
+
+        <div class="form-group">
+          <label for="quizDept">出題する学科（必須）</label>
+          <select id="quizDept" class="form-control" required>
+            <option value="Ns">看護学科</option>
+            <option value="PT">理学療法学科</option>
+            <option value="OT">作業療法学科</option>
+            <option value="CW">介護福祉学科</option>
+            <option value="IS">情報システム学科</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="quizQuestion">問題文（必須）</label>
+          <textarea id="quizQuestion" class="form-control" rows="3" placeholder="問題文を入力してください" required></textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="choice1">選択肢 1（必須）</label>
+            <input type="text" id="choice1" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="choice2">選択肢 2（必須）</label>
+            <input type="text" id="choice2" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="choice3">選択肢 3（必須）</label>
+            <input type="text" id="choice3" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label for="choice4">選択肢 4（必須）</label>
+            <input type="text" id="choice4" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group" style="max-width:240px;">
+          <label for="correctNumber">正解番号（1〜4）</label>
+          <select id="correctNumber" class="form-control" required>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button type="submit" class="btn btn-primary" id="submitBtn">問題を追加</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;">キャンセル</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 学科別 問題一覧表示 -->
+    <div class="admin-card">
+      <h2>学科別 問題一覧</h2>
+      <div style="display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap;">
+        <select id="viewDeptSelect" class="form-control" style="max-width:240px;">
+          <option value="Ns">看護学科</option>
+          <option value="PT">理学療法学科</option>
+          <option value="OT">作業療法学科</option>
+          <option value="CW">介護福祉学科</option>
+          <option value="IS">情報システム学科</option>
+        </select>
+        <button type="button" id="showListBtn" class="btn btn-success">問題一覧を表示</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>問題文</th>
+              <th>選択肢（1〜4）</th>
+              <th>正解</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="quizTableBody">
+            <tr><td colspan="4">学科を選んで「問題一覧を表示」を押してください</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from '../ユーザフォルダ/firebase-config.js';
+    import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const DEPT_NAMES = {
+      Ns: "看護学科",
+      PT: "理学療法学科",
+      OT: "作業療法学科",
+      CW: "介護福祉学科",
+      IS: "情報システム学科"
+    };
+
+    const quizForm = document.getElementById('quizForm');
+    const editQuizId = document.getElementById('editQuizId');
+    const quizDept = document.getElementById('quizDept');
+    const quizQuestion = document.getElementById('quizQuestion');
+    const choice1 = document.getElementById('choice1');
+    const choice2 = document.getElementById('choice2');
+    const choice3 = document.getElementById('choice3');
+    const choice4 = document.getElementById('choice4');
+    const correctNumber = document.getElementById('correctNumber');
+    const formTitle = document.getElementById('formTitle');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+
+    const viewDeptSelect = document.getElementById('viewDeptSelect');
+    const showListBtn = document.getElementById('showListBtn');
+    const quizTableBody = document.getElementById('quizTableBody');
+
+    // ログインチェックなしで即読み込み
+    loadQuizList();
+
+    showListBtn.addEventListener('click', loadQuizList);
+
+    async function loadQuizList() {
+      const targetDept = viewDeptSelect.value;
+      const q = query(collection(db, "quizzes"), where("department", "==", targetDept));
+      const snap = await getDocs(q);
+
+      if (snap.empty) {
+        quizTableBody.innerHTML = `<tr><td colspan="4">${DEPT_NAMES[targetDept]}の問題はまだ登録されていません</td></tr>`;
+        return;
+      }
+
+      quizTableBody.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${d.question}</strong></td>
+          <td style="font-size:12px; line-height:1.6;">
+            1. ${d.choices[0]}<br>
+            2. ${d.choices[1]}<br>
+            3. ${d.choices[2]}<br>
+            4. ${d.choices[3]}
+          </td>
+          <td><strong style="color:#0077c8;">${d.answer + 1}番</strong></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-warning btn-sm edit-btn">編集</button>
+            <button class="btn btn-danger btn-sm delete-btn">削除</button>
+          </td>
+        `;
+
+        tr.querySelector('.edit-btn').addEventListener('click', () => {
+          editQuizId.value = docSnap.id;
+          quizDept.value = d.department;
+          quizQuestion.value = d.question;
+          choice1.value = d.choices[0];
+          choice2.value = d.choices[1];
+          choice3.value = d.choices[2];
+          choice4.value = d.choices[3];
+          correctNumber.value = String(d.answer + 1);
+
+          formTitle.textContent = "クイズ問題の編集";
+          submitBtn.textContent = "変更を保存";
+          cancelEditBtn.style.display = "inline-block";
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        tr.querySelector('.delete-btn').addEventListener('click', async () => {
+          if (!confirm("この問題を削除しますか？")) return;
+          await deleteDoc(doc(db, "quizzes", docSnap.id));
+          loadQuizList();
+        });
+
+        quizTableBody.appendChild(tr);
+      });
+    }
+
+    cancelEditBtn.addEventListener('click', resetForm);
+
+    function resetForm() {
+      editQuizId.value = "";
+      quizForm.reset();
+      formTitle.textContent = "クイズ問題の作成";
+      submitBtn.textContent = "問題を追加";
+      cancelEditBtn.style.display = "none";
+    }
+
+    quizForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dept = quizDept.value;
+      const payload = {
+        department: dept,
+        deptName: DEPT_NAMES[dept],
+        question: quizQuestion.value.trim(),
+        choices: [
+          choice1.value.trim(),
+          choice2.value.trim(),
+          choice3.value.trim(),
+          choice4.value.trim()
+        ],
+        answer: parseInt(correctNumber.value, 10) - 1, // 0〜3に変換して保存
+        explanation: `正解は「${parseInt(correctNumber.value, 10)}番」です！`
+      };
+
+      if (editQuizId.value) {
+        await updateDoc(doc(db, "quizzes", editQuizId.value), payload);
+        alert("問題を更新しました");
+      } else {
+        await addDoc(collection(db, "quizzes"), payload);
+        alert("問題を追加しました（ユーザー側の学科クイズに即時反映されます）");
+      }
+
+      viewDeptSelect.value = dept;
+      resetForm();
+      loadQuizList();
+    });
+  </script>
+</body>
+</html>

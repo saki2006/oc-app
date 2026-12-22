@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>来校履歴管理 - 管理者画面</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <h1>来校履歴（参加者管理）</h1>
+      <a href="admin_home.html" style="color:#fff; font-size:13px; text-decoration:none;">管理者ホームへ</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="back-bar">
+      <a href="admin_home.html" class="back-btn">‹ 管理者ホームに戻る</a>
+    </div>
+
+    <!-- 抽出条件プルダウン -->
+    <div class="admin-card">
+      <h2>絞り込み検索</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="filterDept">学科</label>
+          <select id="filterDept" class="form-control">
+            <option value="">すべての学科</option>
+            <option value="看護学科">看護学科</option>
+            <option value="理学療法学科">理学療法学科</option>
+            <option value="作業療法学科">作業療法学科</option>
+            <option value="介護福祉学科">介護福祉学科</option>
+            <option value="情報システム学科">情報システム学科</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterGrade">学年</label>
+          <select id="filterGrade" class="form-control">
+            <option value="">すべての学年</option>
+            <option value="1年">1年</option>
+            <option value="2年">2年</option>
+            <option value="3年">3年</option>
+            <option value="既卒">既卒</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterSchool">学校名</label>
+          <select id="filterSchool" class="form-control">
+            <option value="">すべての学校</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterDate">来校日</label>
+          <select id="filterDate" class="form-control">
+            <option value="">すべての来校日</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" id="resetFilterBtn" class="btn btn-secondary btn-sm">条件をリセット</button>
+    </div>
+
+    <!-- 来校一覧テーブル -->
+    <div class="admin-card">
+      <h2>来校履歴一覧（<span id="visitCount">0</span>件）</h2>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>来校日時</th>
+              <th>氏名</th>
+              <th>学校名</th>
+              <th>学年</th>
+              <th>参加学科</th>
+            </tr>
+          </thead>
+          <tbody id="visitTableBody">
+            <tr><td colspan="5">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from '../ユーザフォルダ/firebase-config.js';
+    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const filterDept = document.getElementById('filterDept');
+    const filterGrade = document.getElementById('filterGrade');
+    const filterSchool = document.getElementById('filterSchool');
+    const filterDate = document.getElementById('filterDate');
+    const resetFilterBtn = document.getElementById('resetFilterBtn');
+    const visitTableBody = document.getElementById('visitTableBody');
+    const visitCount = document.getElementById('visitCount');
+
+    let allVisits = [];
+
+    // ログインチェックなしで即読み込み
+    fetchVisitData();
+
+    async function fetchVisitData() {
+      const usersSnap = await getDocs(collection(db, "users"));
+      const records = [];
+      const schoolSet = new Set();
+      const dateSet = new Set();
+
+      usersSnap.forEach((docSnap) => {
+        const u = docSnap.data();
+        const history = u.history || [];
+
+        history.forEach((h) => {
+          // 学科受付QRによる来校履歴のみ抽出（クイズや商品交換を除外）
+          let dept = h.department || "";
+          if (!dept && h.title && h.title.includes("学科")) {
+            dept = h.title.split(" ")[0];
+          }
+          if (dept === "医療情報学科") dept = "情報システム学科";
+
+          const isVisit = dept && dept !== "−" && h.event !== "学科クイズ正解" && h.points > 0;
+          if (!isVisit) return;
+
+          // 日付部分だけ抽出（例: "2026/12/01 13:40" -> "2026/12/01"）
+          const dateOnly = (h.createdAt || "").split(" ")[0];
+
+          if (u.school) schoolSet.add(u.school);
+          if (dateOnly) dateSet.add(dateOnly);
+
+          records.push({
+            createdAt: h.createdAt || "−",
+            dateOnly: dateOnly,
+            name: u.name || "未設定",
+            school: u.school || "未設定",
+            grade: u.grade || "未設定",
+            department: dept
+          });
+        });
+      });
+
+      // 新しい順にソート
+      allVisits = records.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+
+      // 学校名・来校日のプルダウンを登録済みデータから生成
+      Array.from(schoolSet).sort().forEach((sch) => {
+        const opt = document.createElement('option');
+        opt.value = sch;
+        opt.textContent = sch;
+        filterSchool.appendChild(opt);
+      });
+
+      Array.from(dateSet).sort().reverse().forEach((dt) => {
+        const opt = document.createElement('option');
+        opt.value = dt;
+        opt.textContent = dt;
+        filterDate.appendChild(opt);
+      });
+
+      renderTable();
+    }
+
+    function renderTable() {
+      const filtered = allVisits.filter((v) => {
+        if (filterDept.value && v.department !== filterDept.value) return false;
+        if (filterGrade.value && v.grade !== filterGrade.value) return false;
+        if (filterSchool.value && v.school !== filterSchool.value) return false;
+        if (filterDate.value && v.dateOnly !== filterDate.value) return false;
+        return true;
+      });
+
+      visitCount.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        visitTableBody.innerHTML = '<tr><td colspan="5">該当する来校履歴がありません</td></tr>';
+        return;
+      }
+
+      visitTableBody.innerHTML = filtered.map((v) => `
+        <tr>
+          <td>${v.createdAt}</td>
+          <td><strong>${v.name}</strong></td>
+          <td>${v.school}</td>
+          <td>${v.grade}</td>
+          <td>${v.department}</td>
+        </tr>
+      `).join('');
+    }
+
+    [filterDept, filterGrade, filterSchool, filterDate].forEach((el) => {
+      el.addEventListener('change', renderTable);
+    });
+
+    resetFilterBtn.addEventListener('click', () => {
+      filterDept.value = "";
+      filterGrade.value = "";
+      filterSchool.value = "";
+      filterDate.value = "";
+      renderTable();
+    });
+  </script>
+</body>
+</html>
