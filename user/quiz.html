@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学科クイズ - 九州中央リハビリテーション学院</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
+  <style>
+    .quiz-container {
+      max-width: 600px;
+      width: 94%;
+      margin: 0 auto;
+      padding: 28px 16px;
+    }
+    .card-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .select-label {
+      display: block;
+      font-weight: bold;
+      color: #1e293b;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+    .dept-select {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      background-color: #f8fafc;
+      color: #1e293b;
+      margin-bottom: 16px;
+    }
+    .remaining-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      color: #ffffff;
+      background-color: #0284c7;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .primary-btn:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+    .question-text {
+      font-size: 18px;
+      font-weight: bold;
+      color: #1e293b;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: #0284c7;
+      background: #f0f9ff;
+    }
+    .choice-btn:disabled {
+      cursor: default;
+    }
+    .choice-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #15803d;
+    }
+    .choice-btn.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+    .result-box {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 10px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .result-box.win {
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #166534;
+    }
+    .result-box.lose {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+    .completed-message {
+      text-align: center;
+      padding: 32px 16px;
+      color: #475569;
+      font-size: 16px;
+      font-weight: bold;
+      line-height: 1.7;
+    }
+    .hidden {
+      display: none;
+    }
+    .back-link {
+      display: block;
+      text-align: center;
+      margin-top: 24px;
+      color: #64748b;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="quiz-container">
+    <header class="auth-header">
+      <h1>学科クイズ</h1>
+      <p class="auth-subtitle">正解すると1問につき 10pt ゲット！</p>
+    </header>
+
+    <main>
+      <!-- 1. 学科選択エリア -->
+      <div class="card-box">
+        <label for="deptSelect" class="select-label">挑戦する学科を選択してください</label>
+        <select id="deptSelect" class="dept-select">
+          <option value="Ns">看護学科</option>
+          <option value="PT">理学療法学科</option>
+          <option value="OT">作業療法学科</option>
+          <option value="CW">介護福祉学科</option>
+          <option value="IS">情報システム学科</option>
+        </select>
+
+        <div>
+          <span id="remainingCountBadge" class="remaining-badge">未回答の問題：読み込み中...</span>
+        </div>
+
+        <button id="startQuizBtn" class="primary-btn" disabled>クイズ出題</button>
+      </div>
+
+      <!-- 2. 全問回答済みメッセージエリア -->
+      <div id="completedBox" class="card-box completed-message hidden">
+        この学科のクイズは全て回答しています！<br>
+        他の学科のクイズにもぜひ挑戦してみてください。
+      </div>
+
+      <!-- 3. クイズ出題エリア -->
+      <div id="quizBox" class="card-box hidden">
+        <div id="questionNumber" style="font-size: 13px; color: #64748b; font-weight: bold; margin-bottom: 6px;"></div>
+        <div id="questionText" class="question-text"></div>
+        <div id="choicesContainer" class="choices-list"></div>
+
+        <div id="resultBox" class="result-box hidden"></div>
+        <button id="nextQuizBtn" class="primary-btn hidden" style="margin-top: 16px;">次の問題へ</button>
+      </div>
+
+      <a href="home.html" class="back-link">← ホーム画面に戻る</a>
+    </main>
+  </div>
+
+  <script type="module" src="quiz.js"></script>
+</body>
+</html>

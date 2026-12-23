@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>オープンキャンパス マイページ - 九州中央リハビリテーション学院</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body>
+
+  <!-- 公式風トップバー -->
+  <header class="school-header">
+    <div class="header-inner">
+      <div class="school-brand">
+        <span class="school-sub">KYUSHU CHUO REHABILITATION COLLEGE</span>
+        <h1 class="school-name">九州中央リハビリテーション学院</h1>
+      </div>
+      <span class="oc-badge">OPEN CAMPUS</span>
+    </div>
+  </header>
+
+  <div class="portal-container">
+
+    <!-- 参加者デジタル会員証カード -->
+    <section class="member-card">
+      <div class="member-card-top">
+        <div class="member-profile">
+          <span class="member-role-tag">参加者マイページ</span>
+          <div class="user-school" id="userSchool" style="font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.9); margin: 8px 0 2px;"></div>
+          <div class="member-name-row">
+            <span class="user-name" id="userName">読み込み中...</span>
+            <span class="user-grade" id="userType"></span>
+          </div>
+        </div>
+
+        <a href="history.html" class="point-box" title="ポイント履歴を見る">
+          <span class="point-box-label">現在の所持ポイント</span>
+          <div class="point-box-value" id="userPoints">0 <span class="unit">pt</span></div>
+          <span class="point-history-link">履歴を見る ›</span>
+        </a>
+      </div>
+
+      <!-- 受付用QRコード読み込みボタン -->
+      <a href="qr-scanner.html" class="qr-scan-cta">
+        <div class="qr-cta-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </div>
+        <div class="qr-cta-text">
+          <span class="qr-cta-main">受付用QRコードを読み込む</span>
+          <span class="qr-cta-sub">各学科ブースのQRスキャンで +50pt 獲得！</span>
+        </div>
+        <span class="qr-cta-arrow">›</span>
+      </a>
+    </section>
+
+    <!-- メインメニューセクション -->
+    <div class="section-heading">
+      <span class="heading-bar"></span>
+      <h2>オープンキャンパス メニュー</h2>
+    </div>
+
+    <main class="menu-list">
+
+      <!-- 1. イベント情報（最新3件＋すべて見る） -->
+      <section class="event-widget-card" style="background:#ffffff; border-radius:14px; padding:16px; border-left:5px solid #00a896; box-shadow:0 3px 12px rgba(15,41,66,0.06); margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; font-weight:800; color:#008f7a; letter-spacing:0.05em;">EVENT &amp; NEWS</span>
+            <span style="font-size:13px; font-weight:800; color:#0f2942;">イベント情報</span>
+            <span id="eventLastUpdated" style="font-size:11px; font-weight:700; color:#64748b;"></span>
+          </div>
+          <button type="button" id="toggleAllEventsBtn" style="background:none; border:none; color:#0077c8; font-size:12px; font-weight:800; cursor:pointer; display:none; padding:2px 4px;">すべて見る ›</button>
+        </div>
+        <div id="homeEventList" style="display:flex; flex-direction:column; gap:10px; font-size:13px;">
+          <span style="color:#64748b;">読み込み中...</span>
+        </div>
+      </section>
+
+      <!-- 2列グリッドメニュー -->
+      <div class="menu-grid-2col">
+
+        <!-- 2. 学科説明 -->
+        <a href="#department" class="nav-tile blue">
+          <div class="tile-top">
+            <div class="tile-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+              </svg>
+            </div>
+            <span class="tile-badge" style="background:#e0f2fe; color:#0077c8;">全5学科</span>
+          </div>
+          <h3 class="tile-title">5学科の紹介</h3>
+          <p class="tile-desc">看護・理学・作業・介護・情報システムの学び</p>
+        </a>
+
+        <!-- 3. 学科クイズ -->
+        <a href="quiz.html" class="nav-tile amber">
+          <div class="tile-top">
+            <div class="tile-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <span class="tile-badge">+10pt / 問</span>
+          </div>
+          <h3 class="tile-title">学科クイズ</h3>
+          <p class="tile-desc">各学科の4択クイズに挑戦してポイント獲得</p>
+        </a>
+
+        <!-- 4. ミニゲーム -->
+        <a href="#game" class="nav-tile green">
+          <div class="tile-top">
+            <div class="tile-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="6" y1="12" x2="10" y2="12"></line>
+                <line x1="8" y1="10" x2="8" y2="14"></line>
+                <circle cx="15" cy="13" r="1"></circle>
+                <circle cx="18" cy="11" r="1"></circle>
+                <rect x="2" y="6" width="20" height="12" rx="6"></rect>
+              </svg>
+            </div>
+            <span class="tile-badge" style="background:#d1fae5; color:#00a88f;">息抜き・体験</span>
+          </div>
+          <h3 class="tile-title">ミニゲーム</h3>
+          <p class="tile-desc">待ち時間や休憩時間に楽しくチャレンジ</p>
+        </a>
+
+        <!-- 5. 商品交換 -->
+        <a href="exchange.html" class="nav-tile rose">
+          <div class="tile-top">
+            <div class="tile-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 12 20 22 4 22 4 12"></polyline>
+                <rect x="2" y="7" width="20" height="5"></rect>
+                <line x1="12" y1="22" x2="12" y2="7"></line>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+              </svg>
+            </div>
+            <span class="tile-badge rose">オリジナル特典</span>
+          </div>
+          <h3 class="tile-title">ポイント商品交換</h3>
+          <p class="tile-desc">貯まったポイントを学院限定グッズと交換</p>
+        </a>
+
+      </div>
+    </main>
+
+    <!-- フッター -->
+    <footer class="school-footer">
+      <div class="footer-links">
+        <a href="#contact" class="footer-link">お問い合わせ・相談窓口</a>
+        <span class="footer-sep">|</span>
+        <a href="login.html" class="footer-link logout sub-link">ログアウト</a>
+      </div>
+      <p class="copyright">© Kyushu Chuo Rehabilitation College</p>
+    </footer>
+
+  </div>
+
+  <script type="module" src="home.js"></script>
+</body>
+</html>

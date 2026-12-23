@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商品管理 - 管理者画面</title>
+  <link rel="stylesheet" href="admin.css">
+  <style>
+    .item-thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+    }
+    .preview-box {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .preview-frame {
+      width: 72px;
+      height: 72px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <h1>商品管理（追加・編集）</h1>
+      <a href="admin_home.html" style="color:#fff; font-size:13px; text-decoration:none;">管理者ホームへ</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="back-bar">
+      <a href="admin_home.html" class="back-btn">‹ 管理者ホームに戻る</a>
+    </div>
+
+    <!-- 商品登録・編集フォーム -->
+    <div class="admin-card">
+      <h2 id="formTitle">新規商品の登録</h2>
+      <form id="itemForm">
+        <input type="hidden" id="editItemId">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="itemName">商品名（必須）</label>
+            <input type="text" id="itemName" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label for="itemPoints">必要ポイント（必須）</label>
+            <select id="itemPoints" class="form-control" required>
+              <option value="" disabled selected>選択してください</option>
+              <option value="50">50 pt</option>
+              <option value="100">100 pt</option>
+              <option value="150">150 pt</option>
+              <option value="200">200 pt</option>
+              <option value="250">250 pt</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="itemImageUrl">商品画像URL（必須：imgbbやPostimages等の無料画像URLを貼り付け）</label>
+          <input type="url" id="itemImageUrl" class="form-control" placeholder="https://i.ibb.co/xxxxxxx/sample.jpg" required>
+          <div class="preview-box">
+            <div class="preview-frame">
+              <span id="previewPlaceholder" style="font-size:10px; font-weight:700; color:#94a3b8; text-align:center; line-height:1.2;">NO<br>IMAGE</span>
+              <img id="imagePreview" src="" alt="" style="width:100%; height:100%; object-fit:cover; display:none;">
+            </div>
+            <span style="font-size:12px; color:#64748b;">URLを入力するとここに画像プレビューが表示されます</span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:14px;">
+          <button type="submit" class="btn btn-primary" id="submitBtn">商品を登録</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditBtn" style="display:none;">キャンセル</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 登録済み商品一覧 -->
+    <div class="admin-card">
+      <h2>登録済み商品一覧</h2>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>画像</th>
+              <th>商品名</th>
+              <th>必要ポイント</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="itemTableBody">
+            <tr><td colspan="4">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from '../user/firebase-config.js';
+    import { collection, addDoc, getDocs, doc, updateDoc, deleteDoc, orderBy, query } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const itemForm = document.getElementById('itemForm');
+    const editItemId = document.getElementById('editItemId');
+    const itemName = document.getElementById('itemName');
+    const itemPoints = document.getElementById('itemPoints');
+    const itemImageUrl = document.getElementById('itemImageUrl');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewPlaceholder = document.getElementById('previewPlaceholder');
+    const formTitle = document.getElementById('formTitle');
+    const submitBtn = document.getElementById('submitBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const itemTableBody = document.getElementById('itemTableBody');
+
+    // プレビュー表示を切り替える関数
+    function updatePreview(url) {
+      const trimmed = url ? url.trim() : "";
+      if (trimmed !== "") {
+        imagePreview.src = trimmed;
+        imagePreview.style.display = 'block';
+        previewPlaceholder.style.display = 'none';
+      } else {
+        imagePreview.src = "";
+        imagePreview.style.display = 'none';
+        previewPlaceholder.style.display = 'block';
+      }
+    }
+
+    // URL入力欄が変わったとき
+    itemImageUrl.addEventListener('input', () => {
+      updatePreview(itemImageUrl.value);
+    });
+
+    // 画像読み込みエラー時は「NO IMAGE」に戻す
+    imagePreview.addEventListener('error', () => {
+      imagePreview.style.display = 'none';
+      previewPlaceholder.style.display = 'block';
+    });
+
+    // ログインチェックなしで即読み込み
+    loadItems();
+
+    async function loadItems() {
+      const q = query(collection(db, "items"), orderBy("points", "asc"));
+      const snap = await getDocs(q);
+      if (snap.empty) {
+        itemTableBody.innerHTML = '<tr><td colspan="4">登録された商品はありません</td></tr>';
+        return;
+      }
+
+      itemTableBody.innerHTML = "";
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><img src="${d.imageUrl}" class="item-thumb" alt="${d.name}"></td>
+          <td><strong>${d.name}</strong></td>
+          <td><span style="color:#0077c8; font-weight:800;">${d.points} pt</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-warning btn-sm edit-btn">編集</button>
+            <button class="btn btn-danger btn-sm delete-btn">削除</button>
+          </td>
+        `;
+
+        tr.querySelector('.edit-btn').addEventListener('click', () => {
+          editItemId.value = docSnap.id;
+          itemName.value = d.name;
+          itemPoints.value = String(d.points);
+          itemImageUrl.value = d.imageUrl;
+          updatePreview(d.imageUrl);
+          formTitle.textContent = "商品の編集";
+          submitBtn.textContent = "変更を保存";
+          cancelEditBtn.style.display = "inline-block";
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        tr.querySelector('.delete-btn').addEventListener('click', async () => {
+          if (!confirm(`「${d.name}」を削除しますか？`)) return;
+          await deleteDoc(doc(db, "items", docSnap.id));
+          loadItems();
+        });
+
+        itemTableBody.appendChild(tr);
+      });
+    }
+
+    cancelEditBtn.addEventListener('click', resetForm);
+
+    function resetForm() {
+      editItemId.value = "";
+      itemForm.reset();
+      updatePreview("");
+      formTitle.textContent = "新規商品の登録";
+      submitBtn.textContent = "商品を登録";
+      cancelEditBtn.style.display = "none";
+    }
+
+    itemForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pts = parseInt(itemPoints.value, 10);
+
+      if (isNaN(pts) || pts < 1) {
+        alert("必要ポイントは1以上の数値を入力してください。");
+        return;
+      }
+
+      const payload = {
+        name: itemName.value.trim(),
+        points: pts,
+        imageUrl: itemImageUrl.value.trim()
+      };
+
+      if (editItemId.value) {
+        await updateDoc(doc(db, "items", editItemId.value), payload);
+        alert("商品情報を更新しました");
+      } else {
+        await addDoc(collection(db, "items"), payload);
+        alert("商品を登録しました");
+      }
+      resetForm();
+      loadItems();
+    });
+  </script>
+</body>
+</html>

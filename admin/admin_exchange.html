@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>交換履歴・ランキング - 管理者画面</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+  <header class="admin-header">
+    <div class="admin-header-inner">
+      <h1>商品交換履歴・ランキング</h1>
+      <a href="admin_home.html" style="color:#fff; font-size:13px; text-decoration:none;">管理者ホームへ</a>
+    </div>
+  </header>
+
+  <div class="admin-container">
+    <div class="back-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <a href="admin_home.html" class="back-btn">‹ 管理者ホームに戻る</a>
+      <button type="button" id="toggleRankingBtn" class="btn btn-warning">🏆 交換数ランキングを表示</button>
+    </div>
+
+    <!-- ランキング表示エリア（初期非表示） -->
+    <div class="admin-card" id="rankingCard" style="display:none; border-top:4px solid #d97706;">
+      <h2>🏆 人気商品 交換数ランキング</h2>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>順位</th>
+              <th>商品名</th>
+              <th>累計交換数</th>
+            </tr>
+          </thead>
+          <tbody id="rankingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 絞り込み検索 -->
+    <div class="admin-card" id="filterCard">
+      <h2>交換履歴の絞り込み</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="filterSchool">学校名</label>
+          <select id="filterSchool" class="form-control">
+            <option value="">すべての学校</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterItem">商品名</label>
+          <select id="filterItem" class="form-control">
+            <option value="">すべての商品</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterDate">交換日</label>
+          <select id="filterDate" class="form-control">
+            <option value="">すべての交換日</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" id="resetBtn" class="btn btn-secondary btn-sm">条件をリセット</button>
+    </div>
+
+    <!-- 交換履歴一覧テーブル -->
+    <div class="admin-card" id="historyCard">
+      <h2>交換履歴一覧（<span id="exchangeCount">0</span>件）</h2>
+      <div class="table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>交換日時</th>
+              <th>氏名</th>
+              <th>学校名</th>
+              <th>交換商品名</th>
+              <th>消費ポイント</th>
+            </tr>
+          </thead>
+          <tbody id="exchangeTableBody">
+            <tr><td colspan="5">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from '../user/firebase-config.js';
+    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const filterSchool = document.getElementById('filterSchool');
+    const filterItem = document.getElementById('filterItem');
+    const filterDate = document.getElementById('filterDate');
+    const resetBtn = document.getElementById('resetBtn');
+    const exchangeTableBody = document.getElementById('exchangeTableBody');
+    const exchangeCount = document.getElementById('exchangeCount');
+
+    const toggleRankingBtn = document.getElementById('toggleRankingBtn');
+    const rankingCard = document.getElementById('rankingCard');
+    const rankingTableBody = document.getElementById('rankingTableBody');
+
+    let allExchanges = [];
+    let isRankingMode = false;
+
+    // ログインチェックなしで即読み込み
+    loadExchangeData();
+
+    async function loadExchangeData() {
+      const usersSnap = await getDocs(collection(db, "users"));
+      const records = [];
+      const schoolSet = new Set();
+      const itemSet = new Set();
+      const dateSet = new Set();
+
+      usersSnap.forEach((docSnap) => {
+        const u = docSnap.data();
+        const history = u.history || [];
+
+        history.forEach((h) => {
+          // マイナスポイント（商品交換）のみ抽出
+          if (h.points >= 0) return;
+
+          const rawEvent = h.event || h.title || "";
+          // "トートバッグ と交換" または "交換（トートバッグ）" から商品名を取り出す
+          let itemName = rawEvent.replace(" と交換", "").replace("交換（", "").replace("）", "").trim();
+          const dateOnly = (h.createdAt || "").split(" ")[0];
+
+          if (u.school) schoolSet.add(u.school);
+          if (itemName) itemSet.add(itemName);
+          if (dateOnly) dateSet.add(dateOnly);
+
+          records.push({
+            createdAt: h.createdAt || "−",
+            dateOnly: dateOnly,
+            name: u.name || "未設定",
+            school: u.school || "未設定",
+            itemName: itemName,
+            points: Math.abs(h.points)
+          });
+        });
+      });
+
+      allExchanges = records.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+
+      Array.from(schoolSet).sort().forEach((s) => {
+        filterSchool.innerHTML += `<option value="${s}">${s}</option>`;
+      });
+      Array.from(itemSet).sort().forEach((i) => {
+        filterItem.innerHTML += `<option value="${i}">${i}</option>`;
+      });
+      Array.from(dateSet).sort().reverse().forEach((d) => {
+        filterDate.innerHTML += `<option value="${d}">${d}</option>`;
+      });
+
+      renderHistory();
+      renderRanking();
+    }
+
+    function renderHistory() {
+      const filtered = allExchanges.filter((e) => {
+        if (filterSchool.value && e.school !== filterSchool.value) return false;
+        if (filterItem.value && e.itemName !== filterItem.value) return false;
+        if (filterDate.value && e.dateOnly !== filterDate.value) return false;
+        return true;
+      });
+
+      exchangeCount.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        exchangeTableBody.innerHTML = '<tr><td colspan="5">該当する交換履歴がありません</td></tr>';
+        return;
+      }
+
+      exchangeTableBody.innerHTML = filtered.map((e) => `
+        <tr>
+          <td>${e.createdAt}</td>
+          <td><strong>${e.name}</strong></td>
+          <td>${e.school}</td>
+          <td>${e.itemName}</td>
+          <td style="color:#e11d48; font-weight:800;">-${e.points} pt</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderRanking() {
+      const countMap = {};
+      allExchanges.forEach((e) => {
+        countMap[e.itemName] = (countMap[e.itemName] || 0) + 1;
+      });
+
+      const sorted = Object.entries(countMap).sort((a, b) => b[1] - a[1]);
+
+      if (sorted.length === 0) {
+        rankingTableBody.innerHTML = '<tr><td colspan="3">交換データがありません</td></tr>';
+        return;
+      }
+
+      rankingTableBody.innerHTML = sorted.map(([name, count], idx) => `
+        <tr>
+          <td><strong>${idx + 1} 位</strong></td>
+          <td>${name}</td>
+          <td><strong style="color:#0077c8; font-size:16px;">${count} 個</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    toggleRankingBtn.addEventListener('click', () => {
+      isRankingMode = !isRankingMode;
+      rankingCard.style.display = isRankingMode ? 'block' : 'none';
+      toggleRankingBtn.textContent = isRankingMode ? '📋 ランキングを閉じる' : '🏆 交換数ランキングを表示';
+    });
+
+    [filterSchool, filterItem, filterDate].forEach((el) => el.addEventListener('change', renderHistory));
+    resetBtn.addEventListener('click', () => {
+      filterSchool.value = "";
+      filterItem.value = "";
+      filterDate.value = "";
+      renderHistory();
+    });
+  </script>
+</body>
+</html>

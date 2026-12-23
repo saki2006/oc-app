@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRコードスキャン - オープンキャンパス</title>
+  <!-- 共通スタイルとCSSの読み込み -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
+  <style>
+    /* QRスキャナー専用の簡易スタイル調整 */
+    .scanner-card {
+      text-align: center;
+      padding: 20px;
+    }
+    #qr-reader {
+      width: 100%;
+      max-width: 400px;
+      margin: 15px auto;
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: #000;
+    }
+    .back-btn {
+      display: inline-block;
+      margin-top: 20px;
+      color: #666;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .result-message {
+      margin-top: 15px;
+      font-weight: bold;
+      color: #007aff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <header class="auth-header">
+      <h1>OPEN CAMPUS 2026</h1>
+      <p class="auth-subtitle">QRコードを読み取る</p>
+    </header>
+
+    <main class="auth-card scanner-card">
+      <p>QRコードを枠内にかざしてください</p>
+
+      <!-- カメラ映像を表示するコンテナ -->
+      <div id="qr-reader"></div>
+
+      <!-- 読み取り結果・メッセージ表示用 -->
+      <div id="qr-result" class="result-message"></div>
+
+      <!-- ホームへ戻るボタン -->
+      <a href="home.html" class="back-btn">← ホーム画面に戻る</a>
+    </main>
+  </div>
+
+  <!-- 1. CDNで html5-qrcode ライブラリを読み込み -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <!-- 2. QRスキャン＆ポイント処理用JSの読み込み -->
+  <script type="module" src="auth.js"></script>
+</body>
+</html>

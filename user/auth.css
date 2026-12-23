@@ -1,0 +1,152 @@
+/* ===================================
+   認証系（ログイン・新規登録・プロフィール）共通CSS
+   =================================== */
+
+/* ヘッダー */
+.auth-header {
+  text-align: center;
+  padding: 24px 0 16px;
+}
+
+.auth-header h1 {
+  font-size: 1.2rem;
+  color: var(--primary-color);
+  font-weight: bold;
+}
+
+.auth-subtitle {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: var(--text-color);
+  margin-top: 6px;
+}
+
+/* 入力カード */
+.auth-card {
+  background: var(--card-bg);
+  border-radius: 16px;
+  padding: 24px 20px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+  color: var(--text-color);
+}
+
+/* 入力フォーム（input / select） */
+.form-input,
+.form-select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+  background-color: #fafafa;
+}
+
+.form-input:focus,
+.form-select:focus {
+  border-color: var(--primary-color);
+  background-color: #fff;
+}
+
+/* パスワード表示切替付きインプット */
+.password-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrapper .form-input {
+  padding-right: 48px;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+}
+
+.password-toggle-btn:hover {
+  opacity: 1;
+}
+
+.eye-icon {
+  width: 20px;
+  height: 20px;
+  stroke: var(--sub-text);
+  transition: stroke 0.2s;
+}
+
+.password-toggle-btn:hover .eye-icon {
+  stroke: var(--primary-color);
+}
+
+.eye-icon.hidden {
+  display: none;
+}
+
+/* プルダウン（select）用スタイル */
+.select-wrapper {
+  position: relative;
+}
+
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%3a666666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+  padding-right: 36px;
+}
+
+.form-select:invalid {
+  color: #aaa;
+}
+
+/* 送信・実行ボタン */
+.submit-btn {
+  width: 100%;
+  background-color: var(--primary-color);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+  transition: opacity 0.2s, transform 0.1s;
+  margin-top: 8px;
+}
+
+.submit-btn:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+/* 強調サブリンク */
+.sub-link.primary-sub {
+  color: var(--primary-color);
+  font-weight: bold;
+}

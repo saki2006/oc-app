@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>プロフィール入力 - オープンキャンパス</title>
+  <!-- 共通スタイル(style.css)とプロフィール専用スタイル(profile-setup.css)を読み込む -->
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="auth.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <header class="auth-header">
+      <h1>OPEN CAMPUS 2026</h1>
+      <p class="auth-subtitle">プロフィール入力</p>
+    </header>
+
+    <main class="auth-card">
+      <form id="profileForm">
+        <!-- お名前 -->
+        <div class="form-group">
+          <label for="userName" class="form-label">お名前（氏名）</label>
+          <input type="text" id="userName" class="form-input" placeholder="山田 太郎" required>
+        </div>
+
+        <!-- 高校名 -->
+        <div class="form-group">
+          <label for="schoolName" class="form-label">高校名・所属</label>
+          <input type="text" id="schoolName" class="form-input" placeholder="〇〇高等学校" required>
+        </div>
+
+        <!-- 学年（プルダウン） -->
+        <div class="form-group">
+          <label for="grade" class="form-label">学年</label>
+          <div class="select-wrapper">
+            <select id="grade" class="form-select" required>
+              <option value="" disabled selected>学年を選択してください</option>
+              <option value="1年">1年</option>
+              <option value="2年">2年</option>
+              <option value="3年">3年</option>
+              <option value="既卒生">既卒生</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 登録完了ボタン -->
+        <button type="submit" class="submit-btn">登録してはじめる</button>
+      </form>
+    </main>
+  </div>
+
+  <script type="module" src="auth.js"></script>
+</body>
+</html>
